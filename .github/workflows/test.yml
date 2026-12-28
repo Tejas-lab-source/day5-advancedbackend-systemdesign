@@ -1,0 +1,23 @@
+name: tests
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04 # the prebuilt QUIC library needs glibc 2.38 or newer
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # Unit tests, and the failure case over real QUIC connections
+      - run: npm test
+      # The same failure case in real Chromium, using only the UI
+      - run: npx vite build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
