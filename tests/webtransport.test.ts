@@ -5,7 +5,6 @@ import { LaneProbe } from '../scripts/laneProbe.ts'
 import { createCertificate, type Certificate } from '../server/certificate.ts'
 import { GameServer } from '../server/gameServer.ts'
 import { FreezeMeter } from '../shared/freezeMeter.ts'
-import { encodeInput } from '../shared/protocol.ts'
 
 let certificate: Certificate
 let server: GameServer
@@ -31,7 +30,7 @@ test('an input sent as a datagram moves the player', async () => {
   const xNow = () => server.game.snapshot().positions[0]!.x
   const direction = xNow() > 500 ? -1 : 1 // walk away from the near wall
   const before = xNow()
-  await probe.sendDatagram(encodeInput({ seq: 1, dx: direction, dy: 0 }))
+  probe.sendInput({ seq: 1, dx: direction, dy: 0 })
   await waitUntil(() => Math.abs(xNow() - before) > 50)
   probe.close()
   await waitUntil(() => server.connectionCount === 0)
@@ -51,6 +50,8 @@ test('FAILURE CASE: with 30% simulated loss the ordered stream freezes, datagram
   const result = { datagram: datagram.summary(), stream: stream.summary() }
   console.log('measured with 30% SIMULATED loss', result)
 
+  // A dead connection would look like a very long freeze, so check this first.
+  expect(lanes.map((lane) => lane.isClosed)).toEqual([false, false])
   // Datagrams: positions are really lost, but the picture keeps moving.
   expect(result.datagram.snapshotsMissing).toBeGreaterThan(20)
   // Ordered stream: nothing is lost, but one missing packet blocks everything behind it.

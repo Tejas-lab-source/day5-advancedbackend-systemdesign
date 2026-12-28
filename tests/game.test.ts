@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { parseNetwork } from '../server/httpServer.ts'
 import { Game } from '../server/game.ts'
-import { ARENA, MAX_PLAYERS, PLAYER_RADIUS } from '../shared/protocol.ts'
+import { ARENA, HEARTBEAT, MAX_PLAYERS, PLAYER_RADIUS } from '../shared/protocol.ts'
 
 const middle = () => 0.5 // every random place is the middle of the arena
 
@@ -18,6 +18,16 @@ test('an old input is ignored', () => {
   const { id } = game.join('A')!
   expect(game.applyInput(id, { seq: 5, dx: 1, dy: 0 })).toBe(true)
   expect(game.applyInput(id, { seq: 4, dx: -1, dy: 0 })).toBe(false)
+  game.step()
+  expect(game.snapshot().positions[0]!.x).toBe(513)
+})
+
+test('a heartbeat never changes the direction', () => {
+  const game = new Game(middle)
+  const { id } = game.join('A')!
+  expect(game.applyInput(id, HEARTBEAT)).toBe(false)
+  game.applyInput(id, { seq: 1, dx: 1, dy: 0 })
+  expect(game.applyInput(id, HEARTBEAT)).toBe(false)
   game.step()
   expect(game.snapshot().positions[0]!.x).toBe(513)
 })

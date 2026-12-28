@@ -19,6 +19,12 @@ export type Position = { id: number; x: number; y: number }
 export type Snapshot = { tick: number; positions: Position[] }
 /** The direction a player is holding right now. */
 export type Input = { seq: number; dx: number; dy: number }
+/**
+ * "I am still here", sent when a connection has no real input. The server ignores it (seq 0 is always old).
+ * Without it a quiet connection gets very few answers under heavy loss, and QUIC decides that
+ * the network is dead and closes the connection.
+ */
+export const HEARTBEAT: Input = { seq: 0, dx: 0, dy: 0 }
 export type SimulatedNetwork = { lossPercent: number; delayMs: number }
 
 /** Server to browser, always on the reliable stream. */

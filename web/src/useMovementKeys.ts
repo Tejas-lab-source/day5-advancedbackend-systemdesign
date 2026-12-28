@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { TICK_MS, type Lane } from '../../shared/protocol.ts'
+import { HEARTBEAT, TICK_MS, type Lane } from '../../shared/protocol.ts'
 import type { LaneClient } from './laneClient.ts'
 
 const DIRECTIONS: Record<string, [dx: number, dy: number]> = {
@@ -12,8 +12,7 @@ const DIRECTIONS: Record<string, [dx: number, dy: number]> = {
 /** Sends the held direction 20 times per second, even when it did not change. That repairs lost inputs. */
 export function useMovementKeys(clients: LaneClient[] | null, inputLane: Lane) {
   useEffect(() => {
-    const client = clients?.find((c) => c.lane === inputLane)
-    if (!client) return
+    if (!clients) return
     const held = new Set<string>()
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -29,7 +28,9 @@ export function useMovementKeys(clients: LaneClient[] | null, inputLane: Lane) {
       const directions = [...held].map((code) => DIRECTIONS[code]!)
       const dx = Math.sign(directions.reduce((sum, d) => sum + d[0], 0))
       const dy = Math.sign(directions.reduce((sum, d) => sum + d[1], 0))
-      client.sendInput({ seq: nextSeq(), dx, dy })
+      const input = { seq: nextSeq(), dx, dy }
+      // Both lanes send the same amount of data. Only the chosen lane carries the real keys.
+      for (const client of clients) client.sendInput(client.lane === inputLane ? input : HEARTBEAT)
     }, TICK_MS)
 
     window.addEventListener('keydown', onKeyDown)

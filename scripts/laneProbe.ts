@@ -4,8 +4,8 @@ import '@fails-components/webtransport-transport-http3-quiche'
 import { quicheLoaded, WebTransport } from '@fails-components/webtransport'
 import { FreezeMeter } from '../shared/freezeMeter.ts'
 import {
-  decodeJson, decodeSnapshot, encodeJsonFrame, FrameKind, FrameReader,
-  type ClientMessage, type GameEvent, type Lane,
+  decodeJson, decodeSnapshot, encodeFrame, encodeInput, encodeJsonFrame, FrameKind, FrameReader, HEARTBEAT, TICK_MS,
+  type ClientMessage, type GameEvent, type Input, type Lane,
 } from '../shared/protocol.ts'
 import { INTERPOLATION_DELAY_MS, ServerClock, SnapshotBuffer } from '../shared/snapshotBuffer.ts'
 
@@ -16,7 +16,9 @@ export class LaneProbe {
   meter = new FreezeMeter()
   private readonly transport: InstanceType<typeof WebTransport>
   private writer?: WritableStreamDefaultWriter<Uint8Array>
-  private timer?: NodeJS.Timeout
+  private datagrams?: WritableStreamDefaultWriter<Uint8Array>
+  private timers: NodeJS.Timeout[] = []
+  isClosed = false
   private readonly lane: Lane
 
   private constructor(url: string, hash: string, lane: Lane) {
@@ -24,7 +26,10 @@ export class LaneProbe {
     this.transport = new WebTransport(url, {
       serverCertificateHashes: [{ algorithm: 'sha-256', value: Buffer.from(hash, 'base64') }],
     })
-    this.transport.closed.catch(() => {})
+    const markClosed = () => {
+      this.isClosed = true
+    }
+    this.transport.closed.then(markClosed, markClosed)
   }
 
   static async open(url: string, hash: string, lane: Lane, token: string): Promise<LaneProbe> {
@@ -33,10 +38,14 @@ export class LaneProbe {
     await probe.transport.ready
     const stream = await probe.transport.createBidirectionalStream()
     probe.writer = stream.writable.getWriter()
+    probe.datagrams = probe.transport.datagrams.createWritable().getWriter()
     void probe.readStream(stream.readable).catch(() => {})
     void probe.readDatagrams().catch(() => {})
     probe.send({ type: 'hello', token, name: 'Probe', lane })
-    probe.timer = setInterval(() => probe.drawFrame(), 1000 / 60) // pretend to be a 60 fps screen
+    probe.timers = [
+      setInterval(() => probe.drawFrame(), 1000 / 60), // pretend to be a 60 fps screen
+      setInterval(() => probe.sendInput(HEARTBEAT), TICK_MS), // the browser also sends 20 times per second
+    ]
     return probe
   }
 
@@ -44,12 +53,14 @@ export class LaneProbe {
     this.writer?.write(encodeJsonFrame(message)).catch(() => {})
   }
 
-  async sendDatagram(bytes: Uint8Array) {
-    await this.transport.datagrams.createWritable().getWriter().write(bytes)
+  sendInput(input: Input) {
+    const bytes = encodeInput(input)
+    if (this.lane === 'datagram') this.datagrams?.write(bytes).catch(() => {})
+    else this.writer?.write(encodeFrame(FrameKind.position, bytes)).catch(() => {})
   }
 
   close() {
-    clearInterval(this.timer)
+    this.timers.forEach(clearInterval)
     this.transport.close({ closeCode: 0, reason: 'done' })
   }
 
