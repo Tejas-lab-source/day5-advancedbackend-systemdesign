@@ -192,7 +192,7 @@ player.dx = input.dx
 player.dy = input.dy
 ```
 
-The browser can only change the direction. The server calculates position and score. The browser sends its direction 20 times per second, even if nothing changed. So a lost input is repaired by the next one.
+The browser can only change the direction. The server calculates position and score. The browser sends its direction 20 times per second, even if nothing changed. So a lost input is repaired by the next one. The arena that does not carry your keys sends a heartbeat with number 0. The server ignores it, but it keeps the connection alive under heavy loss. This was a real bug in this project. A test failed, and the reason was a quiet connection that QUIC had closed.
 
 ### Break the network: `server/lossyRelay.ts`
 
@@ -225,6 +225,7 @@ The relay stands between the browser and the server and throws away UDP packets,
 | Several in a row are lost | A short stop, then movement continues from the newest position |
 | A packet with a score is lost | QUIC sends it again. The score comes a bit later, but it comes |
 | A packet is lost in the ordered lane | All newer positions wait. The picture freezes, then jumps |
+| A connection sends almost nothing while the loss is high | QUIC gets too few answers, thinks the network is dead, and closes the connection. So every connection sends a small **heartbeat** ("I am still here") 20 times per second |
 | An old datagram arrives late | The sequence number is too low, so we ignore it |
 | The browser closes | The session ends and the player leaves the arena |
 | The browser disappears without a goodbye | The connection is closed after some seconds without an answer |
@@ -232,7 +233,7 @@ The relay stands between the browser and the server and throws away UDP packets,
 | The certificate is too old | The browser refuses. Restart the server, or run `npm run cert` first |
 | The network blocks UDP | WebTransport over HTTP/3 cannot connect. A real product needs a plan B |
 
-**Why does the freeze last so long?** The sender must first notice the loss. It learns this from the answers of the receiver, or from a timer. Then it sends the data again. This costs at least about one **round trip**: the time to the other side and back. With 60 ms each way that is 120 ms. With a lot of loss, the second try can also be lost, and QUIC waits longer before the next try. In our run with 30% simulated loss the longest freeze was 1515 ms with the ordered stream, and 149 ms with datagrams. (Command: `npm run demo:loss`. Numbers change in every run.)
+**Why does the freeze last so long?** The sender must first notice the loss. It learns this from the answers of the receiver, or from a timer. Then it sends the data again. This costs at least about one **round trip**: the time to the other side and back. With 60 ms each way that is 120 ms. With a lot of loss, the second try can also be lost, and QUIC waits longer before the next try. In our run with 30% simulated loss the longest freeze was 858 ms with the ordered stream, and 50 ms with datagrams. (Command: `npm run demo:loss`. Numbers change in every run.)
 
 ## 6. Many servers and many users
 

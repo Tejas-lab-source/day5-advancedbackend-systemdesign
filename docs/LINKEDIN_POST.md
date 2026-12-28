@@ -24,8 +24,8 @@ The Project:
 A small arena for 2 to 8 players and bots, built with Node.js, TypeScript and React. The same game is shown twice, side by side: datagrams on the left, one ordered stream on the right. A small UDP relay drops real QUIC packets, so I can simulate a bad network with a slider.
 
 One measured run with 30% simulated loss, 60 ms delay each way, 15 seconds:
-• Ordered stream: frozen 62% of the time, longest freeze 1515 ms
-• Datagrams: frozen 4% of the time, longest freeze 149 ms
+• Ordered stream: frozen 62% of the time, longest freeze 858 ms
+• Datagrams: frozen 2% of the time, longest freeze 50 ms
 
 Real logs:
 [WEBTRANSPORT] HTTP/3 session open: "Tejas" receives positions by datagram

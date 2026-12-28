@@ -102,12 +102,12 @@ Without a browser, use `npm run demo:loss`. This is one real run (cloud Linux ma
 |---|---|---|---|---|
 | 0% | datagrams | 0 | 0% | 0 ms |
 | 0% | ordered stream | 0 | 0% | 0 ms |
-| 10% | datagrams | 28 | 0.2% | 16 ms |
-| 10% | ordered stream | 0 | 13.9% | 323 ms |
-| 20% | datagrams | 61 | 0.7% | 66 ms |
-| 20% | ordered stream | 0 | 44.3% | 501 ms |
-| 30% | datagrams | 92 | 3.8% | 149 ms |
-| 30% | ordered stream | 0 | 62.1% | 1515 ms |
+| 10% | datagrams | 33 | 0% | 0 ms |
+| 10% | ordered stream | 0 | 13.6% | 178 ms |
+| 20% | datagrams | 50 | 0.1% | 17 ms |
+| 20% | ordered stream | 0 | 44.3% | 418 ms |
+| 30% | datagrams | 93 | 2.2% | 50 ms |
+| 30% | ordered stream | 0 | 61.5% | 858 ms |
 
 "Frozen" means: the picture had no newer position to move to, so it stood still.
 
